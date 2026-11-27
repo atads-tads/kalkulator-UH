@@ -30,7 +30,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #7fc8a9;outline-
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .hint{font-size:13px;color:var(--mut);margin-top:5px}
 .warn{color:var(--coral);font-weight:600}
-.pp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+.pp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) 44px;gap:8px;margin-bottom:8px}
 button{font:600 15px Inter,sans-serif;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;padding:0 14px}
 .x{padding:0;font-size:20px;line-height:1}
 .pri{background:var(--g);color:#fff;border-color:var(--g)}
@@ -42,6 +42,11 @@ button{font:600 15px Inter,sans-serif;min-height:44px;border-radius:9px;border:1
 td.rpc,th.rpc{background:#cfe9a6;font-weight:700}
 .res .scroll{overflow-x:auto;margin-top:10px}
 .full{grid-column:1/-1}
+.gol{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:0 14px 6px;background:var(--field)}
+.gol summary{color:var(--g);font-size:15px}
+:root[data-theme=dark] .gol summary{color:#9fd9c4}
+.gt{font-size:14px;margin:4px 0 8px}.gt th{width:2.2em;font:700 18px "Inter Tight",sans-serif;color:var(--ink);vertical-align:top;border-bottom:1px solid var(--line)}.gt td{border-bottom:1px solid var(--line);color:var(--ink)}
+@media(max-width:600px){.gt th,.gt td{display:table-cell}}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:9px 6px;border-bottom:1px solid #c3dca4;text-align:left;vertical-align:top}
 th{font-size:13px;color:#2c5a4f;font-weight:600}
@@ -102,7 +107,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--ink);
 <div class="row2">
 <div class="f">
 <label for="trn">Negara transit (jika menginap)</label>
-<input id="trn" list="dl" placeholder="kosongkan bila tidak ada">
+<input id="trn" list="dl" placeholder="opsional">
 </div>
 <div class="f">
 <label for="mlm">Malam transit menginap (100%)</label>
@@ -113,7 +118,16 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--ink);
 <label>Pegawai dan golongan</label>
 <div id="pp"></div>
 <button type="button" id="add">+ Tambah pegawai</button>
-<div class="hint">Golongan A–D sesuai ketentuan golongan perjalanan dinas luar negeri. Pastikan penggolongan tiap pegawai sesuai PMK yang berlaku.</div>
+<details class="gol">
+<summary>Golongan saya masuk A, B, C, atau D?</summary>
+<table class="gt">
+<tr><th>A</th><td>Menteri dan pejabat setingkat menteri, Anggota Lembaga Tinggi Negara, Pejabat Eselon I, dan pejabat lain yang setara.</td></tr>
+<tr><th>B</th><td>Duta Besar, PNS golongan IV/c ke atas (IV/c, IV/d, IV/e), Pejabat Eselon II, Perwira Tinggi TNI/Polri, utusan khusus Presiden, dan pejabat lain yang setara.</td></tr>
+<tr><th>C</th><td>PNS golongan III/c sampai IV/b (III/c, III/d, IV/a, IV/b) dan Perwira Menengah TNI/Polri.</td></tr>
+<tr><th>D</th><td>PNS dan anggota TNI/Polri selain golongan B dan C, termasuk PNS golongan I/a sampai III/b.</td></tr>
+</table>
+<p class="hint">Sumber: Lampiran PMK 181/PMK.05/2019. Untuk rombongan yang tidak terpisahkan, golongan uang harian dapat disamakan agar semua bisa menginap di tempat yang sama; golongan yang lebih rendah dapat dinaikkan satu tingkat (SBM TA 2026).</p>
+</details>
 </form>
 
 <div class="card res" aria-live="polite">
@@ -175,11 +189,12 @@ function find(q){q=(q||'').trim();if(!q)return null;const l=q.toLowerCase();
  if(ALIAS[l])return{c:C.find(x=>x.n===ALIAS[l])};
  const k=Object.keys(CITY).find(x=>x.toLowerCase()===l);if(k)return{c:C.find(x=>x.n===CITY[k]),city:k};
  const p=C.filter(x=>x.n.toLowerCase().includes(l));if(p.length===1)return{c:p[0]};return null}
+const GL=[['A','Eselon I'],['B','IV/c ke atas, Eselon II'],['C','III/c s.d. IV/b'],['D','I/a s.d. III/b']];
 let P=[{nm:'Pegawai 1',g:'D'},{nm:'Pegawai 2',g:'D'}];
 const F=['tuj','hari','jalan','pct','trn','mlm','kurs'];
 try{const s=JSON.parse(localStorage.getItem('uh2026b')||'null');if(s){P=s.P||P;F.forEach(k=>{if(s[k]!==undefined)$(k).value=s[k]})}}catch(e){}
 if(!$('tuj').value)$('tuj').value='Riyadh';
-function drawP(){$('pp').innerHTML=P.map((p,i)=>`<div class="pp"><input data-i="${i}" data-k="nm" value="${esc(p.nm)}" aria-label="Nama pegawai ${i+1}"><select data-i="${i}" data-k="g" aria-label="Golongan pegawai ${i+1}">${['A','B','C','D'].map(g=>`<option${p.g===g?' selected':''}>${g}</option>`).join('')}</select><button type="button" class="x" data-del="${i}" aria-label="Hapus pegawai ${i+1}"${P.length<2?' disabled':''}>×</button></div>`).join('')}
+function drawP(){$('pp').innerHTML=P.map((p,i)=>`<div class="pp"><input data-i="${i}" data-k="nm" value="${esc(p.nm)}" aria-label="Nama pegawai ${i+1}"><select data-i="${i}" data-k="g" aria-label="Golongan pegawai ${i+1}">${GL.map(([g,l])=>`<option value="${g}"${p.g===g?' selected':''}>${g} · ${l}</option>`).join('')}</select><button type="button" class="x" data-del="${i}" aria-label="Hapus pegawai ${i+1}"${P.length<2?' disabled':''}>×</button></div>`).join('')}
 let txt='';
 function calc(){
  const int=id=>Math.max(0,Math.floor(+$(id).value||0));
