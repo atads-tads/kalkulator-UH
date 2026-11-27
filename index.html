@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator UH Luar Negeri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenang, administratif, presisi — alat kerja bendahara
+   IDEA: lembar rincian SPPD / kuitansi uang harian
+   PICTURE: hasil total besar di panel hijau, rincian per pegawai seperti kuitansi
+   COLOUR and TYPE: hijau tua #00463c, putih, lime-white #e6f5c8, coral untuk peringatan; Inter Tight + Inter
+   LAYOUT: input kiri, hasil kanan; bertumpuk di bawah 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1714);--ink:light-dark(#10201c,#e8f1ee);--mut:light-dark(#4d615b,#9fb5ae);--line:light-dark(#d5e0dc,#24352f);--field:light-dark(#f4f8f6,#13221e);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.top{background:var(--g);color:#fff}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--lime);margin:0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,40px);margin-top:28px;align-items:start}
+.card{background:var(--bg);color:var(--ink);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+.f{margin-bottom:18px}
+input,select{font:16px Inter,sans-serif;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #7fc8a9;outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.hint{font-size:13px;color:var(--mut);margin-top:5px}
+.warn{color:var(--coral);font-weight:600}
+.pp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}
+button{font:600 15px Inter,sans-serif;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;padding:0 14px}
+.x{padding:0;font-size:20px;line-height:1}
+.pri{background:var(--g);color:#fff;border-color:var(--g)}
+.res{background:var(--lime);color:#0b2b25}
+.res .lbl{font-size:14px;font-weight:600;color:#2c5a4f}
+.big{font:700 clamp(34px,5.6vw,56px)/1.05 "Inter Tight",sans-serif;margin:4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:15px;color:#2c5a4f;margin:0 0 18px}
+.rp{font:700 20px/1.2 "Inter Tight",sans-serif;margin:0 0 6px;color:#0b2b25;white-space:nowrap}
+td.rpc,th.rpc{background:#cfe9a6;font-weight:700}
+.res .scroll{overflow-x:auto;margin-top:10px}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 6px;border-bottom:1px solid #c3dca4;text-align:left;vertical-align:top}
+th{font-size:13px;color:#2c5a4f;font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid #0b2b25}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.res button{background:#fff;border-color:#b6d39a;color:#0b2b25}
+.res button.pri{background:var(--g);color:#fff}
+.notes{max-width:1180px;margin:0 auto;color:var(--mut);font-size:15px}
+.notes h2{font:700 22px/1.2 "Inter Tight",sans-serif;color:var(--ink);margin:0 0 10px}
+.notes li{margin-bottom:6px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+.tbl td,.tbl th{border-bottom:1px solid var(--line)}
+.tbl th{color:var(--mut)}
+#toast{font-size:14px;margin-left:4px;align-self:center}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid #c3dca4}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:#2c5a4f}.stack td:empty{display:none}.stack tfoot td{border:0}}
+@media(prefers-reduced-motion:no-preference){.big{transition:color .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band top">
+<div class="wrap">
+<h1>Kalkulator uang harian perjalanan dinas luar negeri</h1>
+<p class="sub">Tarif SBM TA 2026 (PMK 32/2025), dalam US$ per orang per hari, dikonversi ke rupiah. Isi negara atau kota tujuan, jumlah hari, dan golongan tiap pegawai.</p>
+<div class="grid">
+<form class="card" id="frm" autocomplete="off">
+<div class="f">
+<label for="tuj">Negara / kota tujuan</label>
+<input id="tuj" list="dl" placeholder="mis. Riyadh atau Saudi Arabia">
+<datalist id="dl"></datalist>
+<div class="hint" id="tujinfo">Tarif SBM berlaku per negara; kota tidak membedakan tarif.</div>
+</div>
+<div class="row2">
+<div class="f">
+<label for="hari">Hari kegiatan (100%)</label>
+<input id="hari" type="number" min="0" step="1" inputmode="numeric" value="3">
+</div>
+<div class="f">
+<label for="jalan">Hari perjalanan pergi-pulang</label>
+<input id="jalan" type="number" min="0" step="1" inputmode="numeric" value="2">
+</div>
+</div>
+<div class="hint" style="margin:-10px 0 18px">Lama perjalanan 1–24 jam = 1 hari, 25–48 jam = 2 hari, 49–72 jam = 3 hari; waktu transit ikut dihitung.</div>
+<div class="row2">
+<div class="f">
+<label for="pct">Persentase hari perjalanan (%)</label>
+<input id="pct" type="number" min="0" max="40" step="1" inputmode="numeric" value="40">
+</div>
+<div class="f">
+<label for="kurs">Kurs (Rp per US$1)</label>
+<input id="kurs" type="number" min="1" step="0.01" inputmode="decimal" value="18263">
+</div>
+</div>
+<div class="hint" style="margin:-10px 0 18px">Hari perjalanan paling tinggi 40% dari tarif negara tujuan. Kurs bawaan: KMK 56/MK/EF.2/2026 (25 Nov – 1 Des 2026).</div>
+<div class="row2">
+<div class="f">
+<label for="trn">Negara transit (jika menginap)</label>
+<input id="trn" list="dl" placeholder="kosongkan bila tidak ada">
+</div>
+<div class="f">
+<label for="mlm">Malam transit menginap (100%)</label>
+<input id="mlm" type="number" min="0" step="1" inputmode="numeric" value="0">
+</div>
+</div>
+<div class="hint" id="trninfo" style="margin:-10px 0 18px">Dibayar 100% tarif negara transit bila penginapan tidak ditanggung maskapai.</div>
+<label>Pegawai dan golongan</label>
+<div id="pp"></div>
+<button type="button" id="add">+ Tambah pegawai</button>
+<div class="hint">Golongan A–D sesuai ketentuan golongan perjalanan dinas luar negeri. Pastikan penggolongan tiap pegawai sesuai PMK yang berlaku.</div>
+</form>
+
+<div class="card res" aria-live="polite">
+<div class="lbl">Total uang harian</div>
+<div class="big" id="tot">US$0,00</div>
+<p class="rp" id="totrp">setara Rp0</p>
+<p class="meta" id="meta">Pilih negara tujuan.</p>
+<div class="acts">
+<button type="button" class="pri" id="copy">Salin rincian</button>
+<button type="button" id="reset">Atur ulang</button>
+<span id="toast"></span>
+</div>
+</div>
+<div class="card res full">
+<div class="lbl">Rincian per pegawai (US$ sesuai SBM, rupiah di kolom terakhir)</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Pegawai</th><th>Gol.</th><th class="n">US$/hari</th><th class="n">Kegiatan (US$)</th><th class="n">Perjalanan (US$)</th><th class="n">Transit (US$)</th><th class="n">Jumlah (US$)</th><th class="n rpc">Jumlah (Rp)</th></tr></thead>
+<tbody id="rows"></tbody>
+<tfoot id="foot"></tfoot>
+</table></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="notes">
+<h2>Cara hitung dan catatan</h2>
+<ul>
+<li>Semua komponen dihitung dalam US$ sesuai SBM. Hari kegiatan: tarif negara tujuan × hari kegiatan (100%).</li>
+<li>Hari perjalanan: paling tinggi 40% dari tarif uang harian negara tujuan × hari perjalanan pergi-pulang (PMK 164/PMK.05/2015 Pasal 13 ayat 5). Lama perjalanan 1–24 jam = 1 hari, 25–48 jam = 2 hari, 49–72 jam = 3 hari, termasuk waktu transit (Pasal 8 ayat 4).</li>
+<li>Transit menginap: 100% dari tarif uang harian negara transit bila penginapan transit tidak ditanggung maskapai (Pasal 13 ayat 5a, PMK 227/PMK.05/2016).</li>
+<li>Konversi ke rupiah hanya di kolom terakhir: Jumlah (US$) × kurs, dibulatkan ke rupiah penuh.</li>
+<li>SBM bersifat batas tertinggi. Uang harian luar negeri sudah mencakup penginapan, makan, uang saku, dan transportasi lokal. Untuk perjalanan ke beberapa negara, hitung per negara lalu jumlahkan.</li>
+<li>Tabel diambil dari lampiran PMK 32/2025 (97 negara). Untuk negara yang tidak tercantum, ikuti ketentuan dalam PMK.</li>
+</ul>
+<details>
+<summary>Lihat tabel tarif SBM 2026 (US$/orang/hari)</summary>
+<input id="cari" placeholder="Cari negara" style="max-width:320px;margin:6px 0 10px">
+<div class="scroll"><table class="tbl"><thead><tr><th>No</th><th>Negara</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">D</th></tr></thead><tbody id="tb"></tbody></table></div>
+</details>
+</div>
+</section>
+
+<script>
+{
+const RAW="Amerika Serikat|659|563|505|447;Kanada|552|467|416|365;Argentina|534|402|351|349;Venezuela|557|388|344|343;Brasil|436|396|378|351;Chili|434|370|332|294;Kolombia|466|413|405|365;Peru|459|352|320|280;Suriname|460|375|312|288;Ekuador|416|355|319|283;Meksiko|553|468|417|366;Kuba|453|385|345|305;Panama|418|357|320|283;Austria|504|453|347|317;Belgia|538|456|406|357;Perancis|548|464|413|381;Jerman|485|415|368|324;Belanda|485|416|368|324;Swiss|636|570|444|401;Denmark|569|491|428|375;Finlandia|521|442|394|346;Norwegia|621|559|389|386;Swedia|615|519|461|403;Inggris|792|774|583|582;Bosnia dan Herzegovina|456|420|334|333;Kroasia|555|506|406|405;Spanyol|457|413|335|296;Yunani|427|379|327|289;Italia|702|637|446|427;Portugal|462|405|333|302;Serbia|417|375|326|288;Bulgaria|406|367|320|284;Ceko|618|526|447|367;Hongaria|485|438|390|345;Polandia|478|415|363|320;Rumania|416|381|313|277;Rusia|556|512|407|406;Slovakia|437|394|341|303;Ukraina|485|436|375|331;Nigeria|468|428|405|370;Senegal|461|393|336|311;Kamerun|468|428|405|370;Etiopia|420|374|330|285;Kenya|457|418|344|308;Madagaskar|543|366|330|295;Tanzania|458|386|357|303;Zimbabwe|430|400|330|316;Mozambik|472|436|356|319;Namibia|442|376|312|269;Afrika Selatan|440|400|363|317;Aljazair|394|361|319|290;Mesir|481|426|405|361;Maroko|442|373|320|298;Tunisia|413|320|283|252;Sudan|443|408|358|280;Libya|456|393|340|320;Azerbaijan|498|459|365|364;Bahrain|483|455|330|257;Irak|461|392|351|310;Yordania|504|428|382|336;Kuwait|581|491|437|383;Libanon|457|389|348|307;Qatar|506|448|349|290;Suriah|358|301|272|243;Turki|456|364|311|276;Uni Emirat Arab|594|502|446|391;Yaman|353|249|226|204;Saudi Arabia|468|398|356|314;Kesultanan Oman|516|437|390|343;Republik Rakyat Tiongkok|411|351|315|279;Hongkong|601|507|451|395;Jepang|519|428|382|336;Korea Selatan|515|467|425|421;Korea Utara|494|321|300|278;Afganistan|585|503|283|250;Bangladesh|390|347|287|257;India|422|329|327|325;Pakistan|480|408|305|263;Srilanka|457|362|337|280;Iran|421|332|299|266;Uzbekistan|458|395|317|282;Kazakhstan|456|420|334|333;Filipina|450|380|287|265;Singapura|615|519|461|403;Malaysia|435|347|308|268;Thailand|420|358|318|278;Myanmar|382|283|273|245;Laos|380|277|251|225;Vietnam|407|343|297|253;Brunei Darussalam|374|278|252|226;Kamboja|347|282|277|250;Timor Leste|392|354|236|212;Australia|636|585|424|393;Selandia Baru|545|461|411|361;Kaledonia Baru|445|400|368|280;Papua Nugini|520|476|429|376;Fiji|427|365|327|289";
+const C=RAW.split(';').map((r,i)=>{const a=r.split('|');return{no:i+1,n:a[0],t:{A:+a[1],B:+a[2],C:+a[3],D:+a[4]}}});
+const CITY={"Washington DC":"Amerika Serikat","New York":"Amerika Serikat","Los Angeles":"Amerika Serikat","San Francisco":"Amerika Serikat","Chicago":"Amerika Serikat","Houston":"Amerika Serikat","Ottawa":"Kanada","Toronto":"Kanada","Vancouver":"Kanada","Buenos Aires":"Argentina","Caracas":"Venezuela","Brasilia":"Brasil","Sao Paulo":"Brasil","Santiago":"Chili","Bogota":"Kolombia","Lima":"Peru","Paramaribo":"Suriname","Quito":"Ekuador","Mexico City":"Meksiko","Havana":"Kuba","Panama City":"Panama","Wina":"Austria","Brussel":"Belgia","Paris":"Perancis","Marseille":"Perancis","Berlin":"Jerman","Frankfurt":"Jerman","Hamburg":"Jerman","Den Haag":"Belanda","Amsterdam":"Belanda","Bern":"Swiss","Jenewa":"Swiss","Kopenhagen":"Denmark","Helsinki":"Finlandia","Oslo":"Norwegia","Stockholm":"Swedia","London":"Inggris","Edinburgh":"Inggris","Manchester":"Inggris","Sarajevo":"Bosnia dan Herzegovina","Zagreb":"Kroasia","Madrid":"Spanyol","Barcelona":"Spanyol","Athena":"Yunani","Roma":"Italia","Milan":"Italia","Lisbon":"Portugal","Beograd":"Serbia","Sofia":"Bulgaria","Praha":"Ceko","Budapest":"Hongaria","Warsawa":"Polandia","Bukares":"Rumania","Moskow":"Rusia","Bratislava":"Slovakia","Kyiv":"Ukraina","Abuja":"Nigeria","Dakar":"Senegal","Yaounde":"Kamerun","Addis Ababa":"Etiopia","Nairobi":"Kenya","Antananarivo":"Madagaskar","Dar es Salaam":"Tanzania","Harare":"Zimbabwe","Maputo":"Mozambik","Windhoek":"Namibia","Pretoria":"Afrika Selatan","Cape Town":"Afrika Selatan","Aljir":"Aljazair","Kairo":"Mesir","Rabat":"Maroko","Tunis":"Tunisia","Khartoum":"Sudan","Tripoli":"Libya","Baku":"Azerbaijan","Manama":"Bahrain","Baghdad":"Irak","Amman":"Yordania","Kuwait City":"Kuwait","Beirut":"Libanon","Doha":"Qatar","Damaskus":"Suriah","Ankara":"Turki","Istanbul":"Turki","Abu Dhabi":"Uni Emirat Arab","Dubai":"Uni Emirat Arab","Sana'a":"Yaman","Riyadh":"Saudi Arabia","Jeddah":"Saudi Arabia","Makkah":"Saudi Arabia","Madinah":"Saudi Arabia","Muscat":"Kesultanan Oman","Beijing":"Republik Rakyat Tiongkok","Shanghai":"Republik Rakyat Tiongkok","Guangzhou":"Republik Rakyat Tiongkok","Tokyo":"Jepang","Osaka":"Jepang","Seoul":"Korea Selatan","Pyongyang":"Korea Utara","Kabul":"Afganistan","Dhaka":"Bangladesh","New Delhi":"India","Mumbai":"India","Islamabad":"Pakistan","Karachi":"Pakistan","Kolombo":"Srilanka","Teheran":"Iran","Tashkent":"Uzbekistan","Astana":"Kazakhstan","Manila":"Filipina","Davao":"Filipina","Kuala Lumpur":"Malaysia","Penang":"Malaysia","Johor Bahru":"Malaysia","Kota Kinabalu":"Malaysia","Bangkok":"Thailand","Songkhla":"Thailand","Yangon":"Myanmar","Vientiane":"Laos","Hanoi":"Vietnam","Ho Chi Minh City":"Vietnam","Bandar Seri Begawan":"Brunei Darussalam","Phnom Penh":"Kamboja","Dili":"Timor Leste","Canberra":"Australia","Sydney":"Australia","Melbourne":"Australia","Perth":"Australia","Darwin":"Australia","Wellington":"Selandia Baru","Auckland":"Selandia Baru","Noumea":"Kaledonia Baru","Port Moresby":"Papua Nugini","Vanimo":"Papua Nugini","Suva":"Fiji"};
+const ALIAS={"arab saudi":"Saudi Arabia","amerika":"Amerika Serikat","usa":"Amerika Serikat","as":"Amerika Serikat","uk":"Inggris","britania raya":"Inggris","tiongkok":"Republik Rakyat Tiongkok","china":"Republik Rakyat Tiongkok","rrt":"Republik Rakyat Tiongkok","oman":"Kesultanan Oman","uea":"Uni Emirat Arab","uae":"Uni Emirat Arab","korea":"Korea Selatan","sri lanka":"Srilanka","hong kong":"Hongkong","timor-leste":"Timor Leste","brunei":"Brunei Darussalam","png":"Papua Nugini","belanda":"Belanda","ceko":"Ceko","republik ceko":"Ceko"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const usd=n=>'US$'+n.toLocaleString('id-ID');
+const usd2=n=>'US$'+(Math.round(n*100)/100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+$('dl').innerHTML=C.map(c=>`<option value="${esc(c.n)}">`).join('')+Object.keys(CITY).map(k=>`<option value="${esc(k)}">${esc(CITY[k])}</option>`).join('');
+function find(q){q=(q||'').trim();if(!q)return null;const l=q.toLowerCase();
+ let c=C.find(x=>x.n.toLowerCase()===l);if(c)return{c};
+ if(ALIAS[l])return{c:C.find(x=>x.n===ALIAS[l])};
+ const k=Object.keys(CITY).find(x=>x.toLowerCase()===l);if(k)return{c:C.find(x=>x.n===CITY[k]),city:k};
+ const p=C.filter(x=>x.n.toLowerCase().includes(l));if(p.length===1)return{c:p[0]};return null}
+let P=[{nm:'Pegawai 1',g:'D'},{nm:'Pegawai 2',g:'D'}];
+const F=['tuj','hari','jalan','pct','trn','mlm','kurs'];
+try{const s=JSON.parse(localStorage.getItem('uh2026b')||'null');if(s){P=s.P||P;F.forEach(k=>{if(s[k]!==undefined)$(k).value=s[k]})}}catch(e){}
+if(!$('tuj').value)$('tuj').value='Riyadh';
+function drawP(){$('pp').innerHTML=P.map((p,i)=>`<div class="pp"><input data-i="${i}" data-k="nm" value="${esc(p.nm)}" aria-label="Nama pegawai ${i+1}"><select data-i="${i}" data-k="g" aria-label="Golongan pegawai ${i+1}">${['A','B','C','D'].map(g=>`<option${p.g===g?' selected':''}>${g}</option>`).join('')}</select><button type="button" class="x" data-del="${i}" aria-label="Hapus pegawai ${i+1}"${P.length<2?' disabled':''}>×</button></div>`).join('')}
+let txt='';
+function calc(){
+ const int=id=>Math.max(0,Math.floor(+$(id).value||0));
+ const r=find($('tuj').value),hari=int('hari'),jalan=int('jalan'),kurs=+$('kurs').value||0;
+ let pct=+$('pct').value;if(!(pct>=0))pct=0;const warnPct=pct>40;if(pct>40)pct=40;
+ const tq=($('trn').value||'').trim(),tr=tq?find(tq):null,mlm=int('mlm');
+ try{const s={P};F.forEach(k=>s[k]=$(k).value);localStorage.setItem('uh2026b',JSON.stringify(s))}catch(e){}
+ $('trninfo').innerHTML=tq&&!tr?'<span class="warn">Negara transit tidak ditemukan di tabel SBM.</span>':(tr?esc((tr.city?tr.city+' → ':'')+tr.c.n)+': dibayar 100% tarif negara transit.':'Dibayar 100% tarif negara transit bila penginapan tidak ditanggung maskapai.')+(warnPct?' <span class="warn">Persentase dibatasi 40%.</span>':'');
+ if(!r){$('tujinfo').innerHTML='<span class="warn">Negara/kota tidak ditemukan di tabel SBM. Pilih dari daftar.</span>';$('tot').textContent='US$0,00';$('totrp').textContent='setara Rp0';$('rows').innerHTML='';$('foot').innerHTML='';$('meta').textContent='Pilih negara tujuan.';txt='';return}
+ $('tujinfo').textContent=(r.city?r.city+' → ':'')+r.c.n+' (no. '+r.c.no+' tabel SBM). A '+r.c.t.A+' · B '+r.c.t.B+' · C '+r.c.t.C+' · D '+r.c.t.D+' US$/hari.';
+ const S={k:0,j:0,t:0,u:0,rp:0};const lines=[];
+ $('rows').innerHTML=P.map(p=>{const u=r.c.t[p.g],k=u*hari,j=u*pct/100*jalan,t=(tr&&mlm)?tr.c.t[p.g]*mlm:0,tu=k+j+t,trp=Math.round(tu*kurs);
+  S.k+=k;S.j+=j;S.t+=t;S.u+=tu;S.rp+=trp;
+  lines.push(`- ${p.nm} (Gol. ${p.g}): kegiatan US$${u}×${hari} = ${usd2(k)}; perjalanan ${pct}%×US$${u}×${jalan} = ${usd2(j)}`+(t?`; transit US$${tr.c.t[p.g]}×${mlm} = ${usd2(t)}`:'')+`; jumlah ${usd2(tu)} = ${rp(trp)}`);
+  return`<tr><td>${esc(p.nm)}</td><td>${p.g}</td><td class="n">${usd(u)}</td><td class="n">${usd2(k)}</td><td class="n">${usd2(j)}</td><td class="n">${usd2(t)}</td><td class="n">${usd2(tu)}</td><td class="n rpc">${rp(trp)}</td></tr>`}).join('');
+ $('foot').innerHTML=`<tr><td colspan="3">Total</td><td class="n">${usd2(S.k)}</td><td class="n">${usd2(S.j)}</td><td class="n">${usd2(S.t)}</td><td class="n">${usd2(S.u)}</td><td class="n rpc">${rp(S.rp)}</td></tr>`;
+ $('tot').textContent=usd2(S.u);$('totrp').textContent='setara '+rp(S.rp);
+ const dest=(r.city?r.city+', ':'')+r.c.n,tdest=tr?(tr.city?tr.city+', ':'')+tr.c.n:'';
+ $('meta').textContent=`${P.length} orang ke ${dest}: ${hari} hari kegiatan, ${jalan} hari perjalanan (${pct}%)`+(tr&&mlm?`, ${mlm} malam transit di ${tdest}`:'')+`. Kurs Rp${kurs.toLocaleString('id-ID')}/US$.`;
+ txt=`Perhitungan uang harian PDLN (SBM TA 2026, PMK 32/2025)\nTujuan: ${dest}\nHari kegiatan: ${hari} (100%)\nHari perjalanan: ${jalan} (${pct}%)\n`+(tr&&mlm?`Transit menginap: ${mlm} malam di ${tdest} (100%)\n`:'')+`Kurs: Rp${kurs.toLocaleString('id-ID')}/US$\n${lines.join('\n')}\nTOTAL: ${usd2(S.u)} = ${rp(S.rp)}`}
+$('pp').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){P[+t.dataset.i][t.dataset.k]=t.value;calc()}});
+$('pp').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined&&P.length>1){P.splice(+d,1);drawP();calc()}});
+$('add').addEventListener('click',()=>{P.push({nm:'Pegawai '+(P.length+1),g:'D'});drawP();calc()});
+F.forEach(id=>$(id).addEventListener('input',calc));
+$('frm').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{P=[{nm:'Pegawai 1',g:'D'}];const d={tuj:'',hari:3,jalan:2,pct:40,trn:'',mlm:0,kurs:18263};F.forEach(k=>$(k).value=d[k]);drawP();calc()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(txt);$('toast').textContent='Tersalin.'}catch(e){$('toast').textContent='Gagal menyalin; blok dan salin manual.'}setTimeout(()=>$('toast').textContent='',2500)});
+const drawT=()=>{const q=($('cari').value||'').toLowerCase();$('tb').innerHTML=C.filter(c=>c.n.toLowerCase().includes(q)).map(c=>`<tr><td>${c.no}</td><td>${esc(c.n)}</td><td class="n">${c.t.A}</td><td class="n">${c.t.B}</td><td class="n">${c.t.C}</td><td class="n">${c.t.D}</td></tr>`).join('')};
+$('cari').addEventListener('input',drawT);
+drawP();calc();drawT();
+}
+</script>
+</body>
+</html>
